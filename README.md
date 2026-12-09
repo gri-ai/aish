@@ -1,0 +1,66 @@
+# aish
+
+Type what you want in plain English at your shell prompt, press **Ctrl-G**, and the line is replaced
+by a real command for your OS. The command is **never executed for you**; review it, then press Enter.
+
+Works in zsh, bash, and PowerShell (Windows PowerShell 5.1 and PowerShell 7+). cmd.exe is not supported.
+The commands come from the status402 `search_command` MCP tool.
+
+> Each query is a paid tool call (about **$0.01**).
+
+## Install
+
+macOS / Linux / Git Bash (zsh or bash):
+
+```sh
+./install.sh
+```
+
+This copies `src/` to `~/.aish` and adds `source ~/.aish/aish.plugin.sh` to `~/.zshrc` / `~/.bashrc`
+(`~/.bash_profile` on macOS if you have no `~/.bashrc`). Requirements: `curl`, `jq`, `openssl`;
+`python3` is optional (see Login).
+
+PowerShell:
+
+```powershell
+.\install.ps1
+```
+
+This copies `aish.ps1` to `~\.aish` and dot-sources it from `$PROFILE`. No extra dependencies.
+
+## Login
+
+```sh
+aish login
+```
+
+Opens your browser for an OAuth (PKCE) sign-in and stores a token. With `python3` (or PowerShell) a
+local listener on `127.0.0.1:53682` catches the redirect automatically; otherwise paste the URL your
+browser is redirected to. The token has no refresh; when it expires, run `aish login` again.
+`aish logout` deletes the token.
+
+Files live in `${XDG_CONFIG_HOME:-~/.config}/aish` (`%APPDATA%\aish` on Windows PowerShell):
+`client.json`, `token.json`, `tool_name`. Directory mode 700, files 600. bash/zsh and PowerShell 7 on
+macOS/Linux share the same login.
+
+## Usage
+
+- At the prompt: type `find files larger than 100MB`, press **Ctrl-G**. The line becomes the command.
+  On errors the line is kept and a message is shown.
+- `aish "list listening ports"`: zsh puts the command on your next prompt; bash and PowerShell print
+  it and add it to history (press Up).
+- `aish.sh` can be called directly; it prints only the command on stdout.
+  Exit codes: 1 error, 2 not logged in / token expired, 3 payment required.
+
+## Environment variables
+
+| Variable | Meaning |
+| --- | --- |
+| `AISH_TARGET_OS` | `macos`, `linux` or `windows`; default is detected from the host |
+| `AISH_KEY` | Key to bind, in the shell's notation: zsh `^G` (default), bash `\C-g` (default), PowerShell `Ctrl+g` |
+| `AISH_MCP_URL` | Override the MCP endpoint |
+| `AISH_PROGRESS` | Set to `0` to hide the progress bar shown while a query runs |
+| `AISH_SH` | Path to `aish.sh` (zsh/bash plugin; defaults to the file next to the plugin) |
+| `XDG_CONFIG_HOME` | Config location on macOS/Linux |
+
+Note: Ctrl-G is bound to a bell/abort key in some setups; set `AISH_KEY` if it clashes.
