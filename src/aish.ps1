@@ -4,12 +4,13 @@
 #   aish login            sign in (OAuth + PKCE, opens your browser)
 #   aish logout           forget the stored token
 #   aish "<description>"  print a command and add it to history (press Up to use it)
+#   aish update           download the latest version and reinstall in place
 #   Ctrl+g                replace the current prompt line with the suggested command
 #
-# Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_KEY (default Ctrl+g)
+# Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_REF, AISH_KEY (default Ctrl+g)
 # Each query is a paid call (about $0.01).
 
-$script:AishVersion = '0.1.0'
+$script:AishVersion = '0.2.0'
 $script:AishMcpUrl = if ($env:AISH_MCP_URL) { $env:AISH_MCP_URL } else { 'https://platform.status402.io/mcp/paid/veryliz/scope/dev/gozcu/search_command' }
 $script:AishPort = 53682
 $script:AishRedirect = "http://127.0.0.1:$($script:AishPort)/callback"
@@ -378,14 +379,38 @@ function script:Invoke-AishQueryCore([string]$Query) {
     return $cmd
 }
 
+function script:Invoke-AishUpdate {
+    $dest = $PSScriptRoot
+    if ((Test-Path (Join-Path $dest '..\.git')) -and (Test-Path (Join-Path $dest '..\install.ps1'))) { throw (New-AishError "running from a git checkout ($dest); use git pull") }
+    $ref = if ($env:AISH_REF) { $env:AISH_REF } else { 'main' }
+    $old = $script:AishVersion
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("aish-update-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    $prevDir = $env:AISH_INSTALL_DIR
+    try {
+        $installer = Join-Path $tmp 'install.ps1'
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/veryliz/aish/$ref/install.ps1" -OutFile $installer
+        $env:AISH_INSTALL_DIR = $dest
+        & $installer
+    } finally {
+        $env:AISH_INSTALL_DIR = $prevDir
+        Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    }
+    . (Join-Path $dest 'aish.ps1')
+    $new = $script:AishVersion
+    if ($new -eq $old) { Write-Host "aish already up to date ($old)" } else { Write-Host "aish updated: $old -> $new" }
+}
+
 function aish {
     $first = if ($args.Count -gt 0) { [string]$args[0] } else { '' }
     try {
         switch -Regex ($first) {
             '^login$' { Invoke-AishLogin; return }
             '^logout$' { Invoke-AishLogout; return }
+            '^update$' { Invoke-AishUpdate; return }
             '^(help|-h|--help)$|^$' {
-                Write-Host 'aish login | aish logout | aish "<description>"  (Ctrl+g on the prompt line replaces it with a command)'
+                Write-Host 'aish login | aish logout | aish update | aish "<description>"  (Ctrl+g on the prompt line replaces it with a command)'
                 return
             }
             '^(version|--version)$' { Write-Host "aish $($script:AishVersion)"; return }

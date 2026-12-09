@@ -6,16 +6,17 @@
 #   aish logout           forget the stored token
 #   aish "<description>"  print a shell command for the description
 #   aish query <text>     same as above (use when the text starts with a subcommand name)
+#   aish update           download the latest version and reinstall in place
 #
 # Requires: curl, jq, openssl.  Optional: python3 (OAuth localhost callback listener).
-# Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, XDG_CONFIG_HOME.
+# Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_REF, XDG_CONFIG_HOME.
 #
 # stdout carries only the command; errors go to stderr.
 # Exit codes: 0 ok, 1 error, 2 not logged in / token expired, 3 payment required.
 
 set -u
 
-AISH_VERSION="0.1.0"
+AISH_VERSION="0.2.0"
 MCP_URL="${AISH_MCP_URL:-https://platform.status402.io/mcp/paid/veryliz/scope/dev/gozcu/search_command}"
 CALLBACK_PORT=53682
 REDIRECT_URI="http://127.0.0.1:${CALLBACK_PORT}/callback"
@@ -101,8 +102,9 @@ aish - natural language to shell command
   aish logout           remove the stored token
   aish "<description>"  print a shell command for the description
   aish query <text>     same, for text that starts with a subcommand name
+  aish update           download the latest version and reinstall
 
-Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL
+Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_REF
 Each query is a paid call (about $0.01).
 EOF
 }
@@ -448,11 +450,33 @@ cmd_query() {
   printf '%s\n' "$text"
 }
 
+cmd_update() {
+  local dest old new
+  dest=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || die 1 "cannot resolve the install directory"
+  [[ -e $dest/../.git && -f $dest/../install.sh ]] && die 1 "running from a git checkout ($dest); use git pull"
+  command -v curl >/dev/null 2>&1 || die 1 "missing required tool: curl"
+  old=$AISH_VERSION
+  init_tmp
+  curl -fsSL "https://raw.githubusercontent.com/veryliz/aish/${AISH_REF:-main}/install.sh" -o "$TMPD/install.sh" ||
+    die 1 "could not download the installer"
+  AISH_INSTALL_DIR="$dest" bash "$TMPD/install.sh" || die 1 "update failed"
+  new=$("$dest/aish.sh" --version 2>/dev/null) || die 1 "cannot read the new version"
+  new=${new#aish }
+  if [[ $new == "$old" ]]; then
+    echo "aish already up to date ($old)"
+  else
+    echo "aish updated: $old -> $new"
+  fi
+  echo "Open a new shell (or re-source the plugin) to load it."
+  exit 0 # never read further from the replaced file
+}
+
 # ---------------------------------------------------------------- main
 
 case ${1:-} in
   login) cmd_login ;;
   logout) cmd_logout ;;
+  update) cmd_update ;;
   query)
     shift
     cmd_query "$@"

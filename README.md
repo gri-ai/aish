@@ -13,8 +13,10 @@ The commands come from the status402 `search_command` MCP tool.
 macOS / Linux / Git Bash (zsh or bash):
 
 ```sh
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/veryliz/aish/main/install.sh | bash
 ```
+
+From a clone: `./install.sh`
 
 This copies `src/` to `~/.aish` and adds `source ~/.aish/aish.plugin.sh` to `~/.zshrc` / `~/.bashrc`
 (`~/.bash_profile` on macOS if you have no `~/.bashrc`). Requirements: `curl`, `jq`, `openssl`;
@@ -23,8 +25,10 @@ This copies `src/` to `~/.aish` and adds `source ~/.aish/aish.plugin.sh` to `~/.
 PowerShell:
 
 ```powershell
-.\install.ps1
+irm https://raw.githubusercontent.com/veryliz/aish/main/install.ps1 | iex
 ```
+
+From a clone: `.\install.ps1`
 
 This copies `aish.ps1` to `~\.aish` and dot-sources it from `$PROFILE`. No extra dependencies.
 
@@ -52,6 +56,15 @@ macOS/Linux share the same login.
 - `aish.sh` can be called directly; it prints only the command on stdout.
   Exit codes: 1 error, 2 not logged in / token expired, 3 payment required.
 
+## Update
+
+```sh
+aish update
+```
+
+Downloads the latest `main` and reinstalls in place; open a new shell afterwards. It refuses to run
+from a git checkout (use `git pull` there).
+
 ## Environment variables
 
 | Variable | Meaning |
@@ -59,6 +72,7 @@ macOS/Linux share the same login.
 | `AISH_TARGET_OS` | `macos`, `linux` or `windows`; default is detected from the host |
 | `AISH_KEY` | Key to bind, in the shell's notation: zsh `^G` (default), bash `\C-g` (default), PowerShell `Ctrl+g` |
 | `AISH_MCP_URL` | Override the MCP endpoint |
+| `AISH_REF` | Branch or tag to install or update from (default `main`) |
 | `AISH_PROGRESS` | Set to `0` to hide the progress bar shown while a query runs |
 | `AISH_SH` | Path to `aish.sh` (zsh/bash plugin; defaults to the file next to the plugin) |
 | `XDG_CONFIG_HOME` | Config location on macOS/Linux |
