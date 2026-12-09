@@ -65,6 +65,41 @@ aish update
 Downloads the latest `main` and reinstalls in place; open a new shell afterwards. It refuses to run
 from a git checkout (use `git pull` there).
 
+## Uninstall
+
+```sh
+aish uninstall        # asks for confirmation; add -y to skip it
+```
+
+This removes the aish files from the install directory (and the directory itself if it is then
+empty), your login data, and the lines the installer added to `~/.zshrc` / `~/.bashrc` /
+`~/.bash_profile` (bash/zsh) or `$PROFILE` (PowerShell). Each edited rc file is backed up as
+`<file>.aish.bak`. Open a new shell afterwards (PowerShell also unloads aish from the current session).
+
+<details>
+<summary>Manual uninstall</summary>
+
+macOS / Linux / Git Bash:
+
+```sh
+rm -rf ~/.aish "${XDG_CONFIG_HOME:-$HOME/.config}/aish"
+for f in ~/.zshrc ~/.bashrc ~/.bash_profile; do
+  [ -f "$f" ] && sed -i.bak '/aish\.plugin\.sh/d; /^# aish: natural language/d' "$f"
+done
+```
+
+PowerShell:
+
+```powershell
+Remove-Item -Recurse -Force "$HOME\.aish", "$env:APPDATA\aish" -ErrorAction SilentlyContinue
+(Get-Content $PROFILE) | Where-Object { $_ -notmatch 'aish\.ps1|^# aish: natural language' } | Set-Content $PROFILE
+```
+
+On PowerShell 7 for macOS/Linux the config directory is `~/.config/aish`. With a custom
+`AISH_INSTALL_DIR`, remove that directory instead of `~/.aish`.
+
+</details>
+
 ## Environment variables
 
 | Variable | Meaning |

@@ -84,7 +84,7 @@ if [ -n "${ZSH_VERSION:-}" ]; then
 
   aish() {
     case ${1:-} in
-      login | logout | update | help | -h | --help | version | --version | "")
+      login | logout | update | uninstall | help | -h | --help | version | --version | "")
         "$AISH_SH" "$@"
         return $?
         ;;
@@ -117,7 +117,7 @@ else
 
   aish() {
     case ${1:-} in
-      login | logout | update | help | -h | --help | version | --version | "")
+      login | logout | update | uninstall | help | -h | --help | version | --version | "")
         "$AISH_SH" "$@"
         return $?
         ;;

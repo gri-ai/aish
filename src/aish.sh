@@ -7,6 +7,7 @@
 #   aish "<description>"  print a shell command for the description
 #   aish query <text>     same as above (use when the text starts with a subcommand name)
 #   aish update           download the latest version and reinstall in place
+#   aish uninstall        remove aish, its login data and its rc-file lines (-y: no prompt)
 #
 # Requires: curl, jq, openssl.  Optional: python3 (OAuth localhost callback listener).
 # Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_REF, XDG_CONFIG_HOME.
@@ -16,7 +17,7 @@
 
 set -u
 
-AISH_VERSION="0.2.0"
+AISH_VERSION="0.2.1"
 MCP_URL="${AISH_MCP_URL:-https://platform.status402.io/mcp/paid/veryliz/scope/dev/gozcu/search_command}"
 CALLBACK_PORT=53682
 REDIRECT_URI="http://127.0.0.1:${CALLBACK_PORT}/callback"
@@ -103,6 +104,7 @@ aish - natural language to shell command
   aish "<description>"  print a shell command for the description
   aish query <text>     same, for text that starts with a subcommand name
   aish update           download the latest version and reinstall
+  aish uninstall        remove aish, its login data and rc-file lines (-y: no prompt)
 
 Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_REF
 Each query is a paid call (about $0.01).
@@ -471,12 +473,45 @@ cmd_update() {
   exit 0 # never read further from the replaced file
 }
 
+cmd_uninstall() { # cmd_uninstall [-y|--yes]
+  local dest f ans removed=""
+  dest=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || die 1 "cannot resolve the install directory"
+  [[ -e $dest/../.git && -f $dest/../install.sh ]] && die 1 "running from a git checkout ($dest); nothing to uninstall"
+  if [[ ${1:-} != -y && ${1:-} != --yes ]]; then
+    { exec 3<>/dev/tty; } 2>/dev/null || die 1 "no terminal to confirm on; run: aish uninstall --yes"
+    printf 'Remove aish from %s, its login data in %s, and its lines in your shell rc files? [y/N] ' "$dest" "$CONFIG_DIR" >&3
+    read -r ans <&3 || ans=""
+    exec 3>&-
+    [[ $ans == [yY] || $ans == [yY][eE][sS] ]] || { echo "aborted"; exit 1; }
+  fi
+
+  for f in "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.bash_profile"; do
+    [[ -f $f ]] && grep -qF "aish.plugin.sh" "$f" || continue
+    cp -p "$f" "$f.aish.bak" || die 1 "cannot back up $f"
+    # write through the original file so symlinked dotfiles stay symlinks
+    grep -vE 'aish\.plugin\.sh|^# aish: natural language' "$f.aish.bak" >"$f" || true
+    removed="$removed $f"
+  done
+  [[ -n $removed ]] && echo "removed the aish lines from:$removed (backups: *.aish.bak)"
+
+  [[ -d $CONFIG_DIR ]] && rm -rf -- "$CONFIG_DIR" && echo "removed $CONFIG_DIR"
+  # only delete files the installer created, then the directory if it is empty
+  rm -f -- "$dest/aish.sh" "$dest/aish.plugin.sh" "$dest/aish.ps1"
+  rmdir -- "$dest" 2>/dev/null && echo "removed $dest" || echo "removed aish files from $dest"
+  echo "aish uninstalled. Open a new shell to finish."
+  exit 0 # this file is gone; never read further from it
+}
+
 # ---------------------------------------------------------------- main
 
 case ${1:-} in
   login) cmd_login ;;
   logout) cmd_logout ;;
   update) cmd_update ;;
+  uninstall)
+    shift
+    cmd_uninstall "$@"
+    ;;
   query)
     shift
     cmd_query "$@"

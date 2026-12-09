@@ -5,12 +5,13 @@
 #   aish logout           forget the stored token
 #   aish "<description>"  print a command and add it to history (press Up to use it)
 #   aish update           download the latest version and reinstall in place
+#   aish uninstall        remove aish, its login data and its $PROFILE line (-y: no prompt)
 #   Ctrl+g                replace the current prompt line with the suggested command
 #
 # Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_REF, AISH_KEY (default Ctrl+g)
 # Each query is a paid call (about $0.01).
 
-$script:AishVersion = '0.2.0'
+$script:AishVersion = '0.2.1'
 $script:AishMcpUrl = if ($env:AISH_MCP_URL) { $env:AISH_MCP_URL } else { 'https://platform.status402.io/mcp/paid/veryliz/scope/dev/gozcu/search_command' }
 $script:AishPort = 53682
 $script:AishRedirect = "http://127.0.0.1:$($script:AishPort)/callback"
@@ -402,6 +403,30 @@ function script:Invoke-AishUpdate {
     if ($new -eq $old) { Write-Host "aish already up to date ($old)" } else { Write-Host "aish updated: $old -> $new" }
 }
 
+function script:Invoke-AishUninstall([string]$Flag) {
+    $dest = $PSScriptRoot
+    if ((Test-Path (Join-Path $dest '..\.git')) -and (Test-Path (Join-Path $dest '..\install.ps1'))) { throw (New-AishError "running from a git checkout ($dest); nothing to uninstall") }
+    $configDir = Get-AishConfigDir
+    if ($Flag -notmatch '^(-y|--yes)$') {
+        $ans = Read-Host "Remove aish from $dest, its login data in $configDir, and its line in your `$PROFILE? [y/N]"
+        if ($ans -notmatch '^(y|yes)$') { Write-Host 'aborted'; return }
+    }
+    if ((Test-Path $PROFILE) -and (Select-String -Path $PROFILE -SimpleMatch 'aish.ps1' -Quiet)) {
+        Copy-Item $PROFILE "$PROFILE.aish.bak" -Force
+        $kept = @(Get-Content $PROFILE | Where-Object { $_ -notmatch 'aish\.ps1|^# aish: natural language' })
+        Set-Content -Path $PROFILE -Value $kept
+        Write-Host "removed the aish lines from $PROFILE (backup: $PROFILE.aish.bak)"
+    }
+    if (Test-Path $configDir) { Remove-Item -Recurse -Force $configDir; Write-Host "removed $configDir" }
+    # only delete files the installer created, then the directory if it is empty
+    foreach ($f in 'aish.ps1', 'aish.sh', 'aish.plugin.sh') { Remove-Item -Force (Join-Path $dest $f) -ErrorAction SilentlyContinue }
+    if (-not (Get-ChildItem -Force $dest -ErrorAction SilentlyContinue)) { Remove-Item -Force $dest -ErrorAction SilentlyContinue; Write-Host "removed $dest" }
+    # unload from this session too
+    if ($script:AishKey) { try { Remove-PSReadLineKeyHandler -Chord $script:AishKey } catch { } }
+    Remove-Item Function:\aish -ErrorAction SilentlyContinue
+    Write-Host 'aish uninstalled.'
+}
+
 function aish {
     $first = if ($args.Count -gt 0) { [string]$args[0] } else { '' }
     try {
@@ -409,8 +434,9 @@ function aish {
             '^login$' { Invoke-AishLogin; return }
             '^logout$' { Invoke-AishLogout; return }
             '^update$' { Invoke-AishUpdate; return }
+            '^uninstall$' { Invoke-AishUninstall $(if ($args.Count -gt 1) { [string]$args[1] } else { '' }); return }
             '^(help|-h|--help)$|^$' {
-                Write-Host 'aish login | aish logout | aish update | aish "<description>"  (Ctrl+g on the prompt line replaces it with a command)'
+                Write-Host 'aish login | aish logout | aish update | aish uninstall | aish "<description>"  (Ctrl+g on the prompt line replaces it with a command)'
                 return
             }
             '^(version|--version)$' { Write-Host "aish $($script:AishVersion)"; return }
