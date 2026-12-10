@@ -11,7 +11,7 @@
 # Environment: AISH_TARGET_OS (macos|linux|windows), AISH_MCP_URL, AISH_REF, AISH_KEY (default Ctrl+g)
 # Each query is a paid call (about $0.01).
 
-$script:AishVersion = '0.2.1'
+$script:AishVersion = '0.2.2'
 $script:AishMcpUrl = if ($env:AISH_MCP_URL) { $env:AISH_MCP_URL } else { 'https://platform.status402.io/mcp/paid/veryliz/scope/dev/gozcu/search_command' }
 $script:AishPort = 53682
 $script:AishRedirect = "http://127.0.0.1:$($script:AishPort)/callback"
@@ -391,7 +391,7 @@ function script:Invoke-AishUpdate {
     try {
         $installer = Join-Path $tmp 'install.ps1'
         $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/veryliz/aish/$ref/install.ps1" -OutFile $installer
+        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/gri-ai/aish-dist/$ref/install.ps1" -OutFile $installer
         $env:AISH_INSTALL_DIR = $dest
         & $installer
     } finally {

@@ -16,7 +16,7 @@ if [ ! -f "$here/src/aish.sh" ]; then
   done
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/aish-install.XXXXXX")"
   trap 'rm -rf "$tmp"' EXIT
-  url="https://codeload.github.com/veryliz/aish/tar.gz/refs/heads/${AISH_REF:-main}"
+  url="https://codeload.github.com/gri-ai/aish-dist/tar.gz/${AISH_REF:-main}"
   echo "Downloading $url"
   curl -fsSL "$url" -o "$tmp/aish.tar.gz" || { echo "install: download failed" >&2; exit 1; }
   tar -xzf "$tmp/aish.tar.gz" -C "$tmp" --strip-components=1 || { echo "install: unpack failed" >&2; exit 1; }

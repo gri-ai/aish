@@ -11,7 +11,7 @@ if (-not $here -or -not (Test-Path (Join-Path $here 'src\aish.ps1'))) {
     try {
         $zip = Join-Path $tmp 'aish.zip'
         $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/veryliz/aish/zip/refs/heads/$ref" -OutFile $zip
+        Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/gri-ai/aish-dist/zip/$ref" -OutFile $zip
         Expand-Archive -Path $zip -DestinationPath $tmp -Force
         $here = (Get-ChildItem -Path $tmp -Directory | Select-Object -First 1).FullName
         if (-not (Test-Path (Join-Path $here 'src\aish.ps1'))) { throw "install: src\aish.ps1 not found in the downloaded archive" }

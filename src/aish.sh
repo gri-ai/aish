@@ -17,7 +17,7 @@
 
 set -u
 
-AISH_VERSION="0.2.1"
+AISH_VERSION="0.2.2"
 MCP_URL="${AISH_MCP_URL:-https://platform.status402.io/mcp/paid/veryliz/scope/dev/gozcu/search_command}"
 CALLBACK_PORT=53682
 REDIRECT_URI="http://127.0.0.1:${CALLBACK_PORT}/callback"
@@ -459,7 +459,7 @@ cmd_update() {
   command -v curl >/dev/null 2>&1 || die 1 "missing required tool: curl"
   old=$AISH_VERSION
   init_tmp
-  curl -fsSL "https://raw.githubusercontent.com/veryliz/aish/${AISH_REF:-main}/install.sh" -o "$TMPD/install.sh" ||
+  curl -fsSL "https://raw.githubusercontent.com/gri-ai/aish-dist/${AISH_REF:-main}/install.sh" -o "$TMPD/install.sh" ||
     die 1 "could not download the installer"
   AISH_INSTALL_DIR="$dest" bash "$TMPD/install.sh" || die 1 "update failed"
   new=$("$dest/aish.sh" --version 2>/dev/null) || die 1 "cannot read the new version"

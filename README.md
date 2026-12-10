@@ -13,7 +13,7 @@ The commands come from the status402 `search_command` MCP tool.
 macOS / Linux / Git Bash (zsh or bash):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/veryliz/aish/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/gri-ai/aish-dist/main/install.sh | bash
 ```
 
 From a clone: `./install.sh`
@@ -25,7 +25,7 @@ This copies `src/` to `~/.aish` and adds `source ~/.aish/aish.plugin.sh` to `~/.
 PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/veryliz/aish/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/gri-ai/aish-dist/main/install.ps1 | iex
 ```
 
 From a clone: `.\install.ps1`
